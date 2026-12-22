@@ -1,0 +1,1 @@
+ALTER TABLE "Command" ADD COLUMN "litAt" TIMESTAMP(3);

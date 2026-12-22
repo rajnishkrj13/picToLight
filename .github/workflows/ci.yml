@@ -1,0 +1,34 @@
+name: Warehouse validation
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: warehouse
+          POSTGRES_DB: swos_tests
+          POSTGRES_PASSWORD: disposable_ci_only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U warehouse" --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://warehouse:disposable_ci_only@localhost:5432/swos_tests?schema=public
+      DEMO_PASSWORD: disposable_ci_only
+      CHROME_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run migrate
+      - run: npm run build
+      - run: npm test
+      - run: npm run seed
+      - run: |
+          npm start &
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:4170/api/v1/health && break; sleep 1; done
+          npx playwright test
+      - run: docker build -t swos:checked .

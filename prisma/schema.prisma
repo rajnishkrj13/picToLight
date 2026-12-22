@@ -1,0 +1,562 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id                 String            @id @default(uuid()) @db.Uuid
+  createdAt          DateTime          @default(now())
+  code               String            @unique
+  name               String
+  settings           Json              @default("{}")
+  plan               Json?
+  subscriptionPlanId String?           @db.Uuid
+  subscriptionPlan   SubscriptionPlan? @relation(fields: [subscriptionPlanId], references: [id], onDelete: Restrict)
+  company_tenant     Company[]         @relation("Company_tenant")
+  branch_tenant      Branch[]          @relation("Branch_tenant")
+  warehouse_tenant   Warehouse[]       @relation("Warehouse_tenant")
+  user_tenant        User[]            @relation("User_tenant")
+  grant_tenant       Grant[]           @relation("Grant_tenant")
+  session_tenant     Session[]         @relation("Session_tenant")
+  audit_tenant       Audit[]           @relation("Audit_tenant")
+  category_tenant    Category[]        @relation("Category_tenant")
+  product_tenant     Product[]         @relation("Product_tenant")
+  bin_tenant         Bin[]             @relation("Bin_tenant")
+  balance_tenant     Balance[]         @relation("Balance_tenant")
+  party_tenant       Party[]           @relation("Party_tenant")
+  document_tenant    Document[]        @relation("Document_tenant")
+  line_tenant        Line[]            @relation("Line_tenant")
+  allocation_tenant  Allocation[]      @relation("Allocation_tenant")
+  movement_tenant    Movement[]        @relation("Movement_tenant")
+  custody_tenant     Custody[]         @relation("Custody_tenant")
+  device_tenant      Device[]          @relation("Device_tenant")
+  command_tenant     Command[]         @relation("Command_tenant")
+  connection_tenant  Connection[]      @relation("Connection_tenant")
+  delivery_tenant    Delivery[]        @relation("Delivery_tenant")
+
+  @@index([subscriptionPlanId])
+}
+
+model SubscriptionPlan {
+  id           String   @id @default(uuid()) @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  code         String   @unique
+  name         String
+  durationDays Int
+  trialDays    Int
+  available    Boolean  @default(true)
+  entitlements Json
+  price        Json?
+  tenants      Tenant[]
+}
+
+model PlatformOperator {
+  id       String            @id @default(uuid()) @db.Uuid
+  login    String            @unique
+  hash     String
+  sessions PlatformSession[]
+  events   PlatformAudit[]
+}
+
+model PlatformSession {
+  id         String           @id @default(uuid()) @db.Uuid
+  token      String           @unique
+  expires    DateTime
+  operatorId String           @db.Uuid
+  operator   PlatformOperator @relation(fields: [operatorId], references: [id], onDelete: Restrict)
+}
+
+model PlatformAudit {
+  id         String           @id @default(uuid()) @db.Uuid
+  createdAt  DateTime         @default(now())
+  action     String
+  target     String
+  details    Json
+  operatorId String           @db.Uuid
+  operator   PlatformOperator @relation(fields: [operatorId], references: [id], onDelete: Restrict)
+}
+
+model Company {
+  id             String   @id @default(uuid()) @db.Uuid
+  createdAt      DateTime @default(now())
+  name           String
+  code           String
+  tenantId       String   @db.Uuid
+  tenant         Tenant   @relation("Company_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  branch_company Branch[] @relation("Branch_company")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@index([tenantId, createdAt])
+}
+
+model Branch {
+  id               String      @id @default(uuid()) @db.Uuid
+  createdAt        DateTime    @default(now())
+  name             String
+  code             String
+  companyId        String      @db.Uuid
+  company          Company     @relation("Branch_company", fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId         String      @db.Uuid
+  tenant           Tenant      @relation("Branch_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse_branch Warehouse[] @relation("Warehouse_branch")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, companyId])
+}
+
+model Warehouse {
+  id                   String     @id @default(uuid()) @db.Uuid
+  createdAt            DateTime   @default(now())
+  name                 String
+  code                 String
+  branchId             String     @db.Uuid
+  branch               Branch     @relation("Warehouse_branch", fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId             String     @db.Uuid
+  tenant               Tenant     @relation("Warehouse_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  grant_warehouse      Grant[]    @relation("Grant_warehouse")
+  audit_warehouse      Audit[]    @relation("Audit_warehouse")
+  bin_warehouse        Bin[]      @relation("Bin_warehouse")
+  document_warehouse   Document[] @relation("Document_warehouse")
+  document_destination Document[] @relation("Document_destination")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, branchId])
+}
+
+model User {
+  id                String     @id @default(uuid()) @db.Uuid
+  createdAt         DateTime   @default(now())
+  name              String
+  login             String
+  hash              String
+  role              String
+  department        String     @default("")
+  costCentre        String     @default("")
+  active            Boolean    @default(true)
+  tenantId          String     @db.Uuid
+  tenant            Tenant     @relation("User_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  grant_user        Grant[]    @relation("Grant_user")
+  session_user      Session[]  @relation("Session_user")
+  audit_actor       Audit[]    @relation("Audit_actor")
+  document_employee Document[] @relation("Document_employee")
+  document_creator  Document[] @relation("Document_creator")
+  movement_actor    Movement[] @relation("Movement_actor")
+  custody_employee  Custody[]  @relation("Custody_employee")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, login])
+  @@index([tenantId, createdAt])
+}
+
+model Grant {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now())
+
+  userId      String    @db.Uuid
+  user        User      @relation("Grant_user", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouseId String    @db.Uuid
+  warehouse   Warehouse @relation("Grant_warehouse", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId    String    @db.Uuid
+  tenant      Tenant    @relation("Grant_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, userId, warehouseId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, userId])
+  @@index([tenantId, warehouseId])
+}
+
+model Session {
+  id              String    @id @default(uuid()) @db.Uuid
+  createdAt       DateTime  @default(now())
+  token           String    @unique
+  expires         DateTime
+  userId          String    @db.Uuid
+  user            User      @relation("Session_user", fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId        String    @db.Uuid
+  tenant          Tenant    @relation("Session_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  command_session Command[] @relation("Command_session")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, userId])
+}
+
+model Audit {
+  id             String     @id @default(uuid()) @db.Uuid
+  createdAt      DateTime   @default(now())
+  action         String
+  key            String
+  digest         String
+  result         Json
+  details        Json       @default("{}")
+  actorId        String     @db.Uuid
+  actor          User       @relation("Audit_actor", fields: [tenantId, actorId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouseId    String?    @db.Uuid
+  warehouse      Warehouse? @relation("Audit_warehouse", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  documentId     String?    @db.Uuid
+  document       Document?  @relation("Audit_document", fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId       String     @db.Uuid
+  tenant         Tenant     @relation("Audit_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  delivery_audit Delivery[] @relation("Delivery_audit")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, actorId, key])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, actorId])
+  @@index([tenantId, warehouseId])
+  @@index([tenantId, documentId])
+}
+
+model Category {
+  id               String     @id @default(uuid()) @db.Uuid
+  createdAt        DateTime   @default(now())
+  name             String
+  parentId         String?    @db.Uuid
+  parent           Category?  @relation("Category_parent", fields: [tenantId, parentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId         String     @db.Uuid
+  tenant           Tenant     @relation("Category_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category_parent  Category[] @relation("Category_parent")
+  product_category Product[]  @relation("Product_category")
+  bin_category     Bin[]      @relation("Bin_category")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, parentId])
+}
+
+model Product {
+  id              String    @id @default(uuid()) @db.Uuid
+  createdAt       DateTime  @default(now())
+  sku             String
+  name            String
+  barcode         String
+  unit            String
+  minimum         Int       @default(0)
+  maximum         Int       @default(0)
+  policy          String    @default("FIFO")
+  tracking        String    @default("NONE")
+  kind            String    @default("Consumable")
+  active          Boolean   @default(true)
+  attributes      Json      @default("{}")
+  categoryId      String    @db.Uuid
+  category        Category  @relation("Product_category", fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId        String    @db.Uuid
+  tenant          Tenant    @relation("Product_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  balance_product Balance[] @relation("Balance_product")
+  line_product    Line[]    @relation("Line_product")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sku])
+  @@unique([tenantId, barcode])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, categoryId])
+}
+
+model Bin {
+  id          String    @id @default(uuid()) @db.Uuid
+  createdAt   DateTime  @default(now())
+  code        String
+  zone        String
+  aisle       String    @default("")
+  rack        String    @default("")
+  shelf       String    @default("")
+  position    String    @default("")
+  kind        String
+  capacity    Int
+  restricted  Boolean   @default(false)
+  priority    Int       @default(1)
+  warehouseId String    @db.Uuid
+  warehouse   Warehouse @relation("Bin_warehouse", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  categoryId  String?   @db.Uuid
+  category    Category? @relation("Bin_category", fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId    String    @db.Uuid
+  tenant      Tenant    @relation("Bin_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  balance_bin Balance[] @relation("Balance_bin")
+  line_target Line[]    @relation("Line_target")
+  device_bin  Device[]  @relation("Device_bin")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, warehouseId, code])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, warehouseId])
+  @@index([tenantId, categoryId])
+}
+
+model Balance {
+  id                 String       @id @default(uuid()) @db.Uuid
+  createdAt          DateTime     @default(now())
+  batch              String       @default("")
+  serial             String       @default("")
+  expiry             String       @default("")
+  status             String
+  physical           Int          @default(0)
+  reserved           Int          @default(0)
+  receivedAt         DateTime     @default(now())
+  binId              String       @db.Uuid
+  bin                Bin          @relation("Balance_bin", fields: [tenantId, binId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  productId          String       @db.Uuid
+  product            Product      @relation("Balance_product", fields: [tenantId, productId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId           String       @db.Uuid
+  tenant             Tenant       @relation("Balance_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  line_source        Line[]       @relation("Line_source")
+  allocation_balance Allocation[] @relation("Allocation_balance")
+  movement_balance   Movement[]   @relation("Movement_balance")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, binId, productId, batch, serial, expiry, status])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, binId])
+  @@index([tenantId, productId])
+}
+
+model Party {
+  id             String     @id @default(uuid()) @db.Uuid
+  createdAt      DateTime   @default(now())
+  name           String
+  kind           String
+  tenantId       String     @db.Uuid
+  tenant         Tenant     @relation("Party_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  document_party Document[] @relation("Document_party")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name, kind])
+  @@index([tenantId, createdAt])
+}
+
+model Document {
+  id             String     @id @default(uuid()) @db.Uuid
+  createdAt      DateTime   @default(now())
+  number         String
+  type           String
+  status         String
+  note           String     @default("")
+  priority       String     @default("Normal")
+  due            String     @default("")
+  reference      String     @default("")
+  expires        DateTime?
+  meta           Json       @default("{}")
+  updatedAt      DateTime   @updatedAt
+  warehouseId    String     @db.Uuid
+  warehouse      Warehouse  @relation("Document_warehouse", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  destinationId  String?    @db.Uuid
+  destination    Warehouse? @relation("Document_destination", fields: [tenantId, destinationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  employeeId     String?    @db.Uuid
+  employee       User?      @relation("Document_employee", fields: [tenantId, employeeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  partyId        String?    @db.Uuid
+  party          Party?     @relation("Document_party", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  creatorId      String     @db.Uuid
+  creator        User       @relation("Document_creator", fields: [tenantId, creatorId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId       String     @db.Uuid
+  tenant         Tenant     @relation("Document_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  audit_document Audit[]    @relation("Audit_document")
+  line_document  Line[]     @relation("Line_document")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, warehouseId])
+  @@index([tenantId, destinationId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, partyId])
+  @@index([tenantId, creatorId])
+}
+
+model Line {
+  id              String       @id @default(uuid()) @db.Uuid
+  createdAt       DateTime     @default(now())
+  requested       Int
+  approved        Int          @default(0)
+  received        Int          @default(0)
+  accepted        Int          @default(0)
+  rejected        Int          @default(0)
+  processed       Int          @default(0)
+  returned        Int          @default(0)
+  baseline        Int?
+  batch           String       @default("")
+  serial          String       @default("")
+  expiry          String       @default("")
+  documentId      String       @db.Uuid
+  document        Document     @relation("Line_document", fields: [tenantId, documentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  productId       String       @db.Uuid
+  product         Product      @relation("Line_product", fields: [tenantId, productId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  sourceId        String?      @db.Uuid
+  source          Balance?     @relation("Line_source", fields: [tenantId, sourceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  targetId        String?      @db.Uuid
+  target          Bin?         @relation("Line_target", fields: [tenantId, targetId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId        String       @db.Uuid
+  tenant          Tenant       @relation("Line_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  allocation_line Allocation[] @relation("Allocation_line")
+  movement_line   Movement[]   @relation("Movement_line")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, documentId])
+  @@index([tenantId, productId])
+  @@index([tenantId, sourceId])
+  @@index([tenantId, targetId])
+}
+
+model Allocation {
+  id                  String     @id @default(uuid()) @db.Uuid
+  createdAt           DateTime   @default(now())
+  allocated           Int
+  reserved            Int
+  issued              Int        @default(0)
+  returned            Int        @default(0)
+  lineId              String     @db.Uuid
+  line                Line       @relation("Allocation_line", fields: [tenantId, lineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  balanceId           String     @db.Uuid
+  balance             Balance    @relation("Allocation_balance", fields: [tenantId, balanceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId            String     @db.Uuid
+  tenant              Tenant     @relation("Allocation_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movement_allocation Movement[] @relation("Movement_allocation")
+  custody_allocation  Custody[]  @relation("Custody_allocation")
+  command_allocation  Command[]  @relation("Command_allocation")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, lineId])
+  @@index([tenantId, balanceId])
+}
+
+model Movement {
+  id           String      @id @default(uuid()) @db.Uuid
+  createdAt    DateTime    @default(now())
+  action       String
+  delta        Int
+  hold         Int
+  reason       String      @default("")
+  method       String      @default("")
+  balanceId    String      @db.Uuid
+  balance      Balance     @relation("Movement_balance", fields: [tenantId, balanceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  actorId      String      @db.Uuid
+  actor        User        @relation("Movement_actor", fields: [tenantId, actorId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  lineId       String?     @db.Uuid
+  line         Line?       @relation("Movement_line", fields: [tenantId, lineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  allocationId String?     @db.Uuid
+  allocation   Allocation? @relation("Movement_allocation", fields: [tenantId, allocationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId     String      @db.Uuid
+  tenant       Tenant      @relation("Movement_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, balanceId])
+  @@index([tenantId, actorId])
+  @@index([tenantId, lineId])
+  @@index([tenantId, allocationId])
+}
+
+model Custody {
+  id           String     @id @default(uuid()) @db.Uuid
+  createdAt    DateTime   @default(now())
+  due          String
+  condition    String     @default("Issued")
+  returnedAt   DateTime?
+  allocationId String     @db.Uuid
+  allocation   Allocation @relation("Custody_allocation", fields: [tenantId, allocationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  employeeId   String     @db.Uuid
+  employee     User       @relation("Custody_employee", fields: [tenantId, employeeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId     String     @db.Uuid
+  tenant       Tenant     @relation("Custody_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, allocationId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, allocationId])
+  @@index([tenantId, employeeId])
+}
+
+model Device {
+  id             String    @id @default(uuid()) @db.Uuid
+  createdAt      DateTime  @default(now())
+  name           String
+  firmware       String    @default("")
+  lastSeen       DateTime?
+  secretHash     String
+  binId          String    @db.Uuid
+  bin            Bin       @relation("Device_bin", fields: [tenantId, binId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId       String    @db.Uuid
+  tenant         Tenant    @relation("Device_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  command_device Command[] @relation("Command_device")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, binId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, binId])
+}
+
+model Command {
+  id           String     @id @default(uuid()) @db.Uuid
+  createdAt    DateTime   @default(now())
+  litAt        DateTime?
+  quantity     Int
+  state        String
+  expires      DateTime
+  attempts     Int        @default(0)
+  error        String     @default("")
+  deviceId     String     @db.Uuid
+  device       Device     @relation("Command_device", fields: [tenantId, deviceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  allocationId String     @db.Uuid
+  allocation   Allocation @relation("Command_allocation", fields: [tenantId, allocationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  sessionId    String     @db.Uuid
+  session      Session    @relation("Command_session", fields: [tenantId, sessionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId     String     @db.Uuid
+  tenant       Tenant     @relation("Command_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, deviceId])
+  @@index([tenantId, allocationId])
+  @@index([tenantId, sessionId])
+}
+
+model Connection {
+  id                  String     @id @default(uuid()) @db.Uuid
+  createdAt           DateTime   @default(now())
+  name                String
+  profile             String
+  mapping             Json
+  enabled             Boolean    @default(true)
+  tenantId            String     @db.Uuid
+  tenant              Tenant     @relation("Connection_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  delivery_connection Delivery[] @relation("Delivery_connection")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, profile])
+  @@index([tenantId, createdAt])
+}
+
+model Delivery {
+  id           String     @id @default(uuid()) @db.Uuid
+  createdAt    DateTime   @default(now())
+  state        String
+  attempts     Int        @default(0)
+  retryAt      DateTime   @default(now())
+  reference    String     @default("")
+  error        String     @default("")
+  payload      Json
+  connectionId String     @db.Uuid
+  connection   Connection @relation("Delivery_connection", fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  auditId      String     @db.Uuid
+  audit        Audit      @relation("Delivery_audit", fields: [tenantId, auditId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenantId     String     @db.Uuid
+  tenant       Tenant     @relation("Delivery_tenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, connectionId, auditId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, connectionId])
+  @@index([tenantId, auditId])
+}

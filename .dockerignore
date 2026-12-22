@@ -1,0 +1,12 @@
+node_modules
+.git
+build
+dist
+release
+.local
+.env*
+*.log
+coverage
+deploy/secrets
+firmware
+docs

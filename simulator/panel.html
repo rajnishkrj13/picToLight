@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pick-to-Light Simulator</title>
+    <link rel="stylesheet" href="/panel.css" />
+    <script defer src="/panel.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <span class="brand"
+        ><span class="mark" aria-hidden="true"></span>Smart Warehouse OS</span
+      ><a href="http://127.0.0.1:4180/" target="_blank" rel="noopener"
+        >Open test warehouse ↗</a
+      >
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>Pick-to-Light Simulator</h1>
+          <p>Test the warehouse picking workflow with a virtual controller.</p>
+        </div>
+        <span class="badge" id="connection">Connecting</span>
+      </div>
+      <div class="grid">
+        <section class="panel" aria-labelledby="device-title">
+          <h2 id="device-title">Virtual controller</h2>
+          <div class="device" id="device" data-lit="false">
+            <div class="device-top">
+              <span>PICK DISPLAY</span
+              ><span class="lamp" aria-hidden="true"></span>
+            </div>
+            <div class="display">
+              <span id="quantity">----</span><small>QUANTITY</small>
+            </div>
+            <p id="sku">Waiting for a pick command</p>
+            <button
+              class="confirm"
+              type="button"
+              data-action="confirm"
+              disabled
+            >
+              Confirm pick
+            </button>
+          </div>
+          <div id="pickstatus" role="status">Waiting for a pick command</div>
+          <ol class="timeline" aria-label="Pick stages">
+            <li>Reserved</li>
+            <li>Lamp on</li>
+            <li>Confirmed</li>
+            <li>Stock updated</li>
+          </ol>
+        </section>
+        <section class="panel" aria-labelledby="controls-title">
+          <h2 id="controls-title">Test controls</h2>
+          <div class="controls">
+            <button type="button" data-action="disconnect" disabled>
+              Disconnect controller
+            </button>
+            <button type="button" data-action="connect" disabled>
+              Reconnect controller
+            </button>
+            <button type="button" data-action="fail" disabled>
+              Report pick failure
+            </button>
+            <button type="button" data-action="replay" disabled>
+              Resend last acknowledgement
+            </button>
+          </div>
+          <p>
+            For a timeout test, leave the lamp on without pressing a button. The
+            warehouse closes an unconfirmed command after 60 seconds.
+          </p>
+          <p>
+            Switching the controller off stops its heartbeat. The warehouse
+            detects an offline controller within 45 seconds.
+          </p>
+          <div role="alert" class="error" id="error" hidden></div>
+          <div class="divider"></div>
+          <h2>Get a pick command</h2>
+          <ol>
+            <li>Open the test warehouse and sign in as the picker.</li>
+            <li>
+              Open <strong>My picks</strong>, select a reserved request, and
+              choose <strong>Light bin</strong>.
+            </li>
+            <li>Return here to confirm the pick or test a failure.</li>
+          </ol>
+        </section>
+      </div>
+      <section class="panel history" aria-labelledby="history-title">
+        <h2 id="history-title">Controller events</h2>
+        <ol id="events" aria-label="Recent controller events"></ol>
+      </section>
+    </main>
+  </body>
+</html>

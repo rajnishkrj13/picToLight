@@ -1,0 +1,8 @@
+user server
+topic read swos/+/event
+topic write swos/+/command
+topic write swos/+/clear
+
+pattern write swos/%u/event
+pattern read swos/%u/command
+pattern read swos/%u/clear

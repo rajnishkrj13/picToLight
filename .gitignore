@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+release/
+.local/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+firmware/config.h
+deploy/secrets/
+firmware/**/config.h
+playwright-report/
+test-results/
